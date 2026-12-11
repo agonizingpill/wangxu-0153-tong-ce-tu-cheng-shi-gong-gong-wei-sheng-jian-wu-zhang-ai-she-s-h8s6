@@ -1,0 +1,160 @@
+{
+  "intake": [
+    [
+      "register-block",
+      "admin",
+      {
+        "block": "oak",
+        "district": "north",
+        "x": 10,
+        "y": 2,
+        "accessible_paths": 2
+      }
+    ],
+    [
+      "register-facility",
+      "operator",
+      {
+        "facility": "WC-3",
+        "block": "oak",
+        "alias": "Oak public toilet",
+        "door": 95,
+        "slope": 0.05,
+        "room": "all_gender"
+      }
+    ],
+    [
+      "report-inspection",
+      "operator",
+      {
+        "inspection": "check1",
+        "facility": "WC-3",
+        "minute": 10,
+        "features": "rails,alarm",
+        "door_measured": 93,
+        "result": "passed"
+      }
+    ],
+    [
+      "announce-opening",
+      "operator",
+      {
+        "opening": "open1",
+        "facility": "WC-3",
+        "begin": 10,
+        "end": 90,
+        "source": "municipal-office"
+      }
+    ]
+  ],
+  "scenario": [
+    [
+      "02-recall",
+      "search-access",
+      "viewer",
+      {
+        "request": "req9",
+        "x": 12,
+        "y": 4,
+        "minute": 22,
+        "radius": 10,
+        "min_door": 90,
+        "max_slope": 0.08,
+        "need": "rails",
+        "query": "oak"
+      },
+      200,
+      {
+        "reason": "matched"
+      }
+    ],
+    [
+      "03-save",
+      "save-navigation",
+      "operator",
+      {
+        "request": "req9",
+        "x": 12,
+        "y": 4,
+        "minute": 22,
+        "radius": 10,
+        "min_door": 90,
+        "max_slope": 0.08,
+        "need": "rails",
+        "query": "oak"
+      },
+      200,
+      {
+        "request": "req9"
+      }
+    ],
+    [
+      "route",
+      "request-record",
+      "viewer",
+      {
+        "request": "req9"
+      },
+      200,
+      {
+        "selected": "WC-3"
+      }
+    ],
+    [
+      "closure",
+      "close-interval",
+      "operator",
+      {
+        "closure": "leak",
+        "facility": "WC-3",
+        "begin": 20,
+        "end": 40,
+        "reason": "pipe repair"
+      },
+      200,
+      {
+        "closure": "leak"
+      }
+    ],
+    [
+      "04-closed",
+      "search-access",
+      "viewer",
+      {
+        "request": "req9",
+        "x": 12,
+        "y": 4,
+        "minute": 22,
+        "radius": 10,
+        "min_door": 90,
+        "max_slope": 0.08,
+        "need": "rails",
+        "query": "oak"
+      },
+      200,
+      {
+        "reason": "no_verified_access"
+      }
+    ],
+    [
+      "05-reject",
+      "save-navigation",
+      "operator",
+      {
+        "request": "repeat",
+        "x": 12,
+        "y": 4,
+        "minute": 22,
+        "radius": 10,
+        "min_door": 90,
+        "max_slope": 0.08,
+        "need": "rails",
+        "query": "oak"
+      },
+      409,
+      {
+        "error": "no_verified_access"
+      }
+    ]
+  ]
+}
