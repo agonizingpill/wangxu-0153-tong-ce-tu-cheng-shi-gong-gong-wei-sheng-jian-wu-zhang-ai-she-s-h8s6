@@ -61,9 +61,11 @@ def block_facilities(conn, body, role):
 def door_options(conn, body, role):
     minimum = integer(body, 'minimum', 50,160)
 
+    # 退管旧址仍保留登记门宽，必须先按在册状态过滤，否则门更宽的旧址
+    # 会占满结果，真正可用的在册公厕反而被挤掉。
     data = rows(
         conn,
-        'SELECT facility,door FROM facilities WHERE door>=? ORDER BY door DESC,facility  LIMIT 100',
+        "SELECT facility,door FROM facilities WHERE state='managed' AND door>=? ORDER BY door DESC,facility  LIMIT 100",
         (minimum,),
     )
     return {

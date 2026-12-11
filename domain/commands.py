@@ -1,5 +1,5 @@
 """业务命令和角色边界。"""
-from domain import block, facility, inspection, opening, request
+from domain import block, facility, inspection, opening, request, vehicle
 
 OPERATIONS = {
     'register-block': (block.register_block, ('admin',)),
@@ -47,10 +47,37 @@ OPERATIONS = {
     'rechecked-navigation': (request.rechecked_navigation, ('operator', 'admin')),
     'request-opening-proofs': (request.request_opening_proofs, ('operator', 'admin')),
     'search-access': (request.search_access, ('viewer', 'operator', 'admin')),
+    'vehicle-rosters': (vehicle.vehicle_rosters, ('viewer', 'operator', 'admin')),
+    'dispatch-vehicle': (vehicle.dispatch_vehicle, ('operator', 'admin')),
+    'vehicle-record': (vehicle.vehicle_record, ('viewer', 'operator', 'admin')),
 }
 
+# 同一组借椅单操作在岗位上的别称，指向同一处理器，权限与结果一致。
+ALIASES = {
+    'chair-rosters': 'vehicle-rosters',
+    'vehicle-roster': 'vehicle-rosters',
+    'chair-dispatch': 'dispatch-vehicle',
+    'chair-record': 'vehicle-record',
+}
+for _alias, _target in ALIASES.items():
+    OPERATIONS[_alias] = OPERATIONS[_target]
+
+# A dispatched vehicle is the one decision that must survive a retry unchanged.
+_DISPATCH = frozenset(
+    name for name, (handler, _) in OPERATIONS.items() if handler is vehicle.dispatch_vehicle
+)
+# Pure reads open a read-only transaction and leave no audit event, so a roster
+# read is not slowed by a committed write on every query.
+_READS = frozenset(
+    name for name, (handler, _) in OPERATIONS.items()
+    if handler in (vehicle.vehicle_rosters, vehicle.vehicle_record)
+)
+
 # Business decisions must be recomputed against current revisions and controls.
-NO_REPLAY = frozenset(OPERATIONS)
+# Dispatching a vehicle is the exception: the handed-over decision stays put so a
+# retried receipt answers with the same vehicle, and the roster is recomputed.
+NO_REPLAY = frozenset(OPERATIONS) - _DISPATCH
+READ_OPERATIONS = _READS
 
 
 def worker_once(conn):
